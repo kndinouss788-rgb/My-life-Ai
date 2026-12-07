@@ -235,6 +235,7 @@ private fun CompanionHome(
                 CompanionMood.HAPPY -> "Oh ! Tu m'as touché 😄"
                 CompanionMood.CURIOUS -> "Hmm ? Je t'écoute…"
                 CompanionMood.TALKING -> "Attends, je te réponds…"
+                CompanionMood.WALKING -> "Je me promène…"
                 CompanionMood.SLEEPY -> "Je piquais un petit somme…"
                 CompanionMood.SURPRISED -> "Hé ! Doucement !"
                 CompanionMood.IDLE -> "Touche-moi, je suis là."
