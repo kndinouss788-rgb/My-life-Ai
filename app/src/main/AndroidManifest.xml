@@ -16,6 +16,14 @@
         android:label="MY LIFE AI"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <service
+            android:name=".companion.CompanionOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started animated companion overlay that can be moved across the screen" />
+        </service>
         <activity
             android:name=".AlarmActivity"
             android:exported="false"
