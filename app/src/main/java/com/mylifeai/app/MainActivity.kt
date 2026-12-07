@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylifeai.app.alarm.AlarmScheduler
 import com.mylifeai.app.companion.CompanionMood
+import com.mylifeai.app.companion.RoamingCompanion
 import com.mylifeai.app.memory.MemoryNote
 import com.mylifeai.app.memory.MemoryStore
 import java.util.Locale
