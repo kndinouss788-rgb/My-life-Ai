@@ -11,7 +11,7 @@
 
 ## Current development milestone
 The first companion upgrade now includes:
-- A richer Compose-drawn creature with floating motion, breathing/pulse, sway, blinking, gaze changes, and distinct facial expressions for idle, curious, happy, talking, sleepy, and surprised states.
+- A full-body Compose-drawn mascot (head, torso, arms, hands, legs, feet, side fins and antenna) with independent limb motion, floating/breathing, blinking, gaze changes, gestures, and expressions for idle, curious, happy, talking, sleepy, and surprised states. The earlier spherical mascot has been discarded.
 - Explicit voice input through Android speech recognition. The microphone permission is requested only when the user taps **Listen**; there is no always-on recording.
 - Spoken responses through Android TextToSpeech using the French locale. Actual voice availability and offline support depend on the speech engine and voice data installed on the phone.
 - A small local interaction layer for greetings and a few basic reactions. This is deliberately identified in the app as an early interaction layer, **not** a complete conversational AI brain.
