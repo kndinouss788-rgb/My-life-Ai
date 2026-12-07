@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylifeai.app.alarm.AlarmScheduler
 import com.mylifeai.app.companion.CompanionMood
+import com.mylifeai.app.companion.CompanionOverlayService
 import com.mylifeai.app.companion.RoamingCompanion
 import com.mylifeai.app.memory.MemoryNote
 import com.mylifeai.app.memory.MemoryStore
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var alarmScheduler: AlarmScheduler
     private lateinit var voiceEngine: CompanionVoiceEngine
     private var voiceResultCallback: ((String) -> Unit)? = null
+    private var overlayPermissionGranted by mutableStateOf(false)
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val audioPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -91,11 +93,32 @@ class MainActivity : ComponentActivity() {
                         { requestExactAlarmPermission() },
                         { speak(it) },
                         voiceEngine.isConfigured(),
-                        { callback -> listen(callback) }
+                        { callback -> listen(callback) },
+                        overlayPermissionGranted,
+                        { enabled -> toggleOverlay(enabled) }
                     )
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        overlayPermissionGranted = Settings.canDrawOverlays(this)
+    }
+
+    private fun toggleOverlay(enabled: Boolean): Boolean {
+        val serviceIntent = Intent(this, CompanionOverlayService::class.java)
+        if (enabled) {
+            if (!Settings.canDrawOverlays(this)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                return false
+            }
+            startForegroundService(serviceIntent.setAction(CompanionOverlayService.ACTION_START))
+            return true
+        }
+        stopService(serviceIntent.setAction(CompanionOverlayService.ACTION_STOP))
+        return true
     }
 
     private fun speak(message: String) {
@@ -154,8 +177,11 @@ private fun CompanionHome(
     onEnableExactAlarm: () -> Unit,
     onSpeak: (String) -> Unit,
     voiceConfigured: Boolean,
-    onListen: ((String) -> Unit) -> Unit
+    onListen: ((String) -> Unit) -> Unit,
+    overlayPermissionGranted: Boolean,
+    onToggleOverlay: (Boolean) -> Boolean
 ) {
+    var overlayRunning by remember { mutableStateOf(CompanionOverlayService.isRunning) }
     var noteText by remember { mutableStateOf("") }
     var chatText by remember { mutableStateOf("") }
     var lastHeard by remember { mutableStateOf("Touche le compagnon pour le découvrir.") }
@@ -249,6 +275,27 @@ private fun CompanionHome(
                     Button(onClick = { onChooseAlarm { h, m -> savedAlarm = h to m } }) { Text("Choisir l'heure") }
                     Button(onClick = { alarmScheduler.cancel(); savedAlarm = alarmScheduler.savedTime() }) { Text("Désactiver") }
                 }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val desiredState = !overlayRunning
+                        if (onToggleOverlay(desiredState)) overlayRunning = desiredState
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        when {
+                            overlayRunning -> "Ranger le compagnon"
+                            overlayPermissionGranted -> "Faire vivre le compagnon sur l'écran"
+                            else -> "Autoriser le compagnon à flotter"
+                        }
+                    )
+                }
+                Text(
+                    if (overlayPermissionGranted) "Il se promène au-dessus des applications. Tu peux le toucher ou le faire glisser." else "Android demandera une autorisation spéciale avant d'afficher le compagnon sur les autres applications.",
+                    fontSize = 11.sp,
+                    color = Color(0xFF82949D)
+                )
                 Text("L'accès aux alarmes exactes peut être demandé par Android.", fontSize = 11.sp, color = Color(0xFF82949D), modifier = Modifier.clickable { onEnableExactAlarm() }.padding(top = 6.dp))
             }
         }
