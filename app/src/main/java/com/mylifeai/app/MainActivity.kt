@@ -73,16 +73,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFFF6FAFC)) {
-                    CompanionHome(memoryStore, alarmScheduler, { chooseAlarm() }, { requestExactAlarmPermission() })
+                    CompanionHome(memoryStore, alarmScheduler, { onSaved -> chooseAlarm(onSaved) }, { requestExactAlarmPermission() })
                 }
             }
         }
     }
 
-    private fun chooseAlarm() {
+    private fun chooseAlarm(onSaved: (Int, Int) -> Unit) {
         val (hour, minute) = alarmScheduler.savedTime()
         TimePickerDialog(this, { _, h, m ->
-            if (!alarmScheduler.schedule(h, m)) requestExactAlarmPermission()
+            if (alarmScheduler.schedule(h, m)) onSaved(h, m) else requestExactAlarmPermission()
         }, hour, minute, true).show()
     }
 
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmScheduler, onChooseAlarm: () -> Unit, onEnableExactAlarm: () -> Unit) {
+private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmScheduler, onChooseAlarm: (((Int, Int) -> Unit) -> Unit), onEnableExactAlarm: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
     var savedAlarm by remember { mutableStateOf(alarmScheduler.savedTime()) }
@@ -144,7 +144,7 @@ private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmSchedul
                 Text(if (alarmScheduler.isEnabled()) "Programmé : %02d:%02d".format(savedAlarm.first, savedAlarm.second) else "Aucun réveil programmé", color = Color(0xFF607784))
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = onChooseAlarm) { Text("Choisir l'heure") }
+                    Button(onClick = { onChooseAlarm { h, m -> savedAlarm = h to m } }) { Text("Choisir l'heure") }
                     Button(onClick = { alarmScheduler.cancel(); savedAlarm = alarmScheduler.savedTime() }) { Text("Désactiver") }
                 }
                 Text("L'accès aux alarmes exactes peut être demandé par Android.", fontSize = 11.sp, color = Color(0xFF82949D), modifier = Modifier.clickable { onEnableExactAlarm() }.padding(top = 6.dp))
