@@ -29,10 +29,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylifeai.app.alarm.AlarmScheduler
+import com.mylifeai.app.voice.CompanionVoiceEngine
 
 class AlarmActivity : ComponentActivity() {
+    private lateinit var voiceEngine: CompanionVoiceEngine
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        voiceEngine = CompanionVoiceEngine(this, BuildConfig.VOICE_API_URL)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -64,6 +68,12 @@ class AlarmActivity : ComponentActivity() {
                 }
             }
         }
+        voiceEngine.speak("Debout, dormeur ! Ton compagnon t'attend. Allez, ouvre les yeux !")
+    }
+
+    override fun onDestroy() {
+        if (::voiceEngine.isInitialized) voiceEngine.close()
+        super.onDestroy()
     }
 
     private fun dismissAlarm() {
