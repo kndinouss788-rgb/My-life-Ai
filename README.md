@@ -27,6 +27,8 @@ Requirements: JDK 17, Android SDK 35, Gradle 8.13. The custom voice endpoint is 
 gradle assembleDebug -PmylifeVoiceApiUrl=https://your-service.example/speak
 ```
 
+The original voice identity is specified in [`voice-service/VOICE_DESIGN.md`](voice-service/VOICE_DESIGN.md). Its real synthesis model and endpoint remain a separate deployment task.
+
 ## Dedicated voice-service contract
 - Method: `POST` over HTTPS; request header `X-Voice-Profile: MYLIFE_COMPANION_V1`.
 - JSON request: `{"text":"...","locale":"fr-FR","voice_profile":"MYLIFE_COMPANION_V1","delivery":"playful_conversational"}`.
