@@ -160,7 +160,6 @@ private fun CompanionHome(
     onSpeak: (String) -> Unit,
     onListen: ((String) -> Unit) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
     var chatText by remember { mutableStateOf("") }
     var lastHeard by remember { mutableStateOf("Touche le compagnon pour le découvrir.") }
@@ -200,14 +199,14 @@ private fun CompanionHome(
     ) {
         Text("MY LIFE AI", color = Color(0xFF294858), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.size(194.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
             CompanionCreature(
                 mood = mood,
-                size = 184.dp,
+                size = 220.dp,
                 onTap = {
-                    expanded = !expanded
-                    mood = if (expanded) CompanionMood.CURIOUS else CompanionMood.HAPPY
-                    if (expanded) onSpeak("Hé ! Qu'est-ce qu'il y a ?") 
+                    mood = CompanionMood.HAPPY
+                    lastHeard = "Compagnon : Hé ! Tu voulais me voir ? 😄"
+                    onSpeak("Hé ! Tu voulais me voir ?")
                 }
             )
         }
