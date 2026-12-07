@@ -1,6 +1,6 @@
 # MY LIFE AI
 
-**An Android companion with an expressive animated character, natural conversation, personal routines, and a reliable alarm experience.**
+**An Android companion with an expressive animated character, voice interaction, private memory, and a playful personality.**
 
 ## Product principles
 - Local-first foundations: alarms and essential personal data stay on-device.
@@ -9,8 +9,15 @@
 - Clear separation between offline features and optional online intelligence.
 - An emergency exit always remains available; the app never traps the user in an alarm.
 
-## Current milestone
-Implemented in the current development branch: an animated touch-reactive companion character, an on-device SQLite notes memory with delete support, and a one-shot exact-alarm flow using Android AlarmManager, a high-priority full-screen notification, a wake challenge, and reboot restoration. Android notification and exact-alarm permissions are user-controlled. This is an early functional milestone, **not yet the finished companion**. The alarm still needs device/OEM testing, and recurring schedules, spoken interaction, and a conversational AI brain are not implemented yet.
+## Current development milestone
+The first companion upgrade now includes:
+- A richer Compose-drawn creature with floating motion, breathing/pulse, sway, blinking, gaze changes, and distinct facial expressions for idle, curious, happy, talking, sleepy, and surprised states.
+- Explicit voice input through Android speech recognition. The microphone permission is requested only when the user taps **Listen**; there is no always-on recording.
+- Spoken responses through Android TextToSpeech using the French locale. Actual voice availability and offline support depend on the speech engine and voice data installed on the phone.
+- A small local interaction layer for greetings and a few basic reactions. This is deliberately identified in the app as an early interaction layer, **not** a complete conversational AI brain.
+- Existing local SQLite notes memory and one-shot exact-alarm flow remain in place.
+
+This is a development milestone, **not the final product**. The voice loop, animation, alarm behavior, and permissions still need a successful CI build and real-device testing. The current speech recognizer may use an online service depending on the Android provider configuration.
 
 ## Build
 Requirements: JDK 17, Android SDK 35, Gradle 8.13.
@@ -21,13 +28,13 @@ gradle assembleDebug
 
 ## Roadmap
 1. Android foundation and repeatable CI build.
-2. Character stage and expressive animation system.
-3. Local profile, preferences, and private memory controls.
-4. Alarm and reminder engine with Android lifecycle handling.
-5. Voice input/output with explicit permissions.
+2. Expressive character animation and interaction state machine.
+3. Voice input/output and natural turn-taking.
+4. Local profile, preferences, and private memory controls.
+5. Alarm and reminder engine with Android lifecycle handling.
 6. Floating companion overlay with a bounded touch area.
 7. Conversation engine and optional online provider; assess realistic offline models.
 8. Accessibility, battery, privacy, and device compatibility testing.
 
 ## Privacy and safety
-No background audio recording, covert photography, or always-on camera. Capture and voice features require clear user action and Android permissions. Alarm screens must retain a system-level emergency escape.
+No background audio recording, covert photography, or always-on camera. Voice features start only after a clear user action and Android permission. Alarm screens must retain a system-level emergency escape.
