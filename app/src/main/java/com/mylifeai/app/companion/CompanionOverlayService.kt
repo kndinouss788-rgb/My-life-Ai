@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import com.mylifeai.app.BuildConfig
 import com.mylifeai.app.voice.CompanionVoiceEngine
 import kotlin.math.abs
@@ -130,7 +130,7 @@ class CompanionOverlayService : LifecycleService() {
 
         val root = TouchOverlayFrameLayout(this) { event -> handleTouch(event) }
         val composeView = ComposeView(this)
-        ViewTreeLifecycleOwner.set(composeView, this)
+        composeView.setViewTreeLifecycleOwner(this)
         composeView.setContent {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CompanionCreature(
