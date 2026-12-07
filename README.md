@@ -16,10 +16,11 @@ The first companion upgrade now includes:
 - A dedicated MY LIFE AI voice playback client now replaces Android TextToSpeech completely. It sends text to a configurable HTTPS voice service using the stable `MYLIFE_COMPANION_V1` voice-profile ID and plays the returned audio directly; it never falls back to the phone's installed TTS voice.
 - The dedicated voice service itself is **not deployed/configured yet**. Until `-PmylifeVoiceApiUrl=https://your-service.example/speak` is supplied at build time and a compatible backend is deployed, the app deliberately stays silent rather than speaking with the device voice.
 - A small local interaction layer for greetings and a few basic reactions. This is deliberately identified in the app as an early interaction layer, **not** a complete conversational AI brain.
+- A user-started floating overlay foundation: after the Android “display over other apps” permission is granted, the full-body character wanders in two dimensions across the display, turns toward its direction of travel, can be dragged by touch, and can be dismissed from the app. Android shows an ongoing system notification while the overlay service is active. This implementation still needs real-device interaction and battery testing.
 - The alarm screen now also requests its spoken wake-up line from the same dedicated MY LIFE AI voice profile when the HTTPS voice service is configured.
 - Existing local SQLite notes memory and one-shot exact-alarm flow remain in place.
 
-This is a development milestone, **not the final product**. The voice playback client, animation, alarm behavior, and permissions still need a successful CI build and real-device testing. Speech recognition still uses Android's selected recognition provider and may use its network service.
+This is a development milestone, **not the final product**. The latest overlay implementation still needs a successful CI build and real-device interaction, permission, battery, and compatibility testing. Speech recognition still uses Android's selected recognition provider and may use its network service.
 
 ## Build
 Requirements: JDK 17, Android SDK 35, Gradle 8.13. The custom voice endpoint is optional at compile time; configure it with a Gradle property when the backend is available:
@@ -42,7 +43,7 @@ The original voice identity is specified in [`voice-service/VOICE_DESIGN.md`](vo
 3. Voice input/output and natural turn-taking.
 4. Local profile, preferences, and private memory controls.
 5. Alarm and reminder engine with Android lifecycle handling.
-6. Floating companion overlay with a bounded touch area.
+6. Floating companion overlay with a bounded touch area (initial implementation now in place; device validation remains).
 7. Conversation engine and optional online provider; assess realistic offline models.
 8. Accessibility, battery, privacy, and device compatibility testing.
 
