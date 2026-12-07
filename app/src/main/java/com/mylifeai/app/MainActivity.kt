@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylifeai.app.alarm.AlarmScheduler
-import com.mylifeai.app.companion.CompanionCreature
 import com.mylifeai.app.companion.CompanionMood
 import com.mylifeai.app.memory.MemoryNote
 import com.mylifeai.app.memory.MemoryStore
@@ -199,17 +198,15 @@ private fun CompanionHome(
     ) {
         Text("MY LIFE AI", color = Color(0xFF294858), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
-            CompanionCreature(
-                mood = mood,
-                size = 220.dp,
-                onTap = {
-                    mood = CompanionMood.HAPPY
-                    lastHeard = "Compagnon : Hé ! Tu voulais me voir ? 😄"
-                    onSpeak("Hé ! Tu voulais me voir ?")
-                }
-            )
-        }
+        RoamingCompanion(
+            mood = mood,
+            modifier = Modifier.height(190.dp),
+            onTap = {
+                mood = CompanionMood.HAPPY
+                lastHeard = "Compagnon : Hé ! Tu voulais me voir ? 😄"
+                onSpeak("Hé ! Tu voulais me voir ?")
+            }
+        )
         Text(
             when (mood) {
                 CompanionMood.HAPPY -> "Oh ! Tu m'as touché 😄"
