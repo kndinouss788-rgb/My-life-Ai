@@ -98,7 +98,11 @@ fun CompanionCreature(
             drawOval(Color(0x183C7180), Offset(centerX - 42f * unit, groundY - 2f * unit), Size(84f * unit, 10f * unit))
 
             // Legs and shoes move out of phase, like a tiny walking creature.
-            val leftLegAngle = when (mood) {\n                CompanionMood.WALKING -> step * 23f\n                CompanionMood.HAPPY, CompanionMood.TALKING -> step * 19f\n                else -> step * 5f\n            }
+            val leftLegAngle = when (mood) {
+                CompanionMood.WALKING -> step * 23f
+                CompanionMood.HAPPY, CompanionMood.TALKING -> step * 19f
+                else -> step * 5f
+            }
             val rightLegAngle = -leftLegAngle
             rotate(leftLegAngle, pivot = p(96f, 145f + bob)) {
                 drawLine(deep, p(96f, 145f + bob), p(91f, 174f + bob), limbWidth, cap = StrokeCap.Round)
@@ -117,13 +121,15 @@ fun CompanionCreature(
                 CompanionMood.HAPPY -> -48f
                 CompanionMood.SURPRISED -> -68f
                 CompanionMood.CURIOUS -> -25f
-                CompanionMood.WALKING -> -18f + step * 14f\n                else -> -18f + armSwing
+                CompanionMood.WALKING -> -18f + step * 14f
+                else -> -18f + armSwing
             }
             val rightArm = when (mood) {
                 CompanionMood.HAPPY -> 48f
                 CompanionMood.SURPRISED -> 68f
                 CompanionMood.CURIOUS -> 35f
-                CompanionMood.WALKING -> 18f - step * 14f\n                else -> 18f - armSwing
+                CompanionMood.WALKING -> 18f - step * 14f
+                else -> 18f - armSwing
             }
             rotate(leftArm, pivot = p(83f, 101f + bob)) {
                 drawLine(bodyColor, p(83f, 101f + bob), p(65f, 126f + bob), limbWidth, cap = StrokeCap.Round)
