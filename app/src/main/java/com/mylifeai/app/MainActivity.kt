@@ -235,7 +235,7 @@ private fun CompanionHome(
                         onListen { heard -> reactTo(heard) }
                     }) { Text("🎙 Écouter") }
                 }
-                Text(if (voiceConfigured) "Voix dédiée MY LIFE AI activée. Conversation IA complète encore en construction." else "Voix dédiée préparée, mais son serveur audio doit encore être raccordé. Aucun TTS du téléphone ne sera utilisé.", fontSize = 10.sp, color = Color(0xFF82949D))
+                Text(if (voiceConfigured) "Voix dédiée MY LIFE AI configurée. Conversation IA complète encore en construction." else "Voix dédiée préparée, mais son serveur audio doit encore être raccordé. Aucun TTS du téléphone ne sera utilisé.", fontSize = 10.sp, color = Color(0xFF82949D))
             }
         }
         Spacer(Modifier.height(12.dp))
