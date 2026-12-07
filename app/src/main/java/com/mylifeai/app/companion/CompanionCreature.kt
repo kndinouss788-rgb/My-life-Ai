@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class CompanionMood { IDLE, CURIOUS, HAPPY, TALKING, SLEEPY, SURPRISED }
+enum class CompanionMood { IDLE, WALKING, CURIOUS, HAPPY, TALKING, SLEEPY, SURPRISED }
 
 /**
  * A full-body mascot rather than a floating ball: head, torso, arms, hands,
@@ -98,7 +98,7 @@ fun CompanionCreature(
             drawOval(Color(0x183C7180), Offset(centerX - 42f * unit, groundY - 2f * unit), Size(84f * unit, 10f * unit))
 
             // Legs and shoes move out of phase, like a tiny walking creature.
-            val leftLegAngle = if (mood == CompanionMood.HAPPY || mood == CompanionMood.TALKING) step * 19f else step * 5f
+            val leftLegAngle = when (mood) {\n                CompanionMood.WALKING -> step * 23f\n                CompanionMood.HAPPY, CompanionMood.TALKING -> step * 19f\n                else -> step * 5f\n            }
             val rightLegAngle = -leftLegAngle
             rotate(leftLegAngle, pivot = p(96f, 145f + bob)) {
                 drawLine(deep, p(96f, 145f + bob), p(91f, 174f + bob), limbWidth, cap = StrokeCap.Round)
@@ -117,13 +117,13 @@ fun CompanionCreature(
                 CompanionMood.HAPPY -> -48f
                 CompanionMood.SURPRISED -> -68f
                 CompanionMood.CURIOUS -> -25f
-                else -> -18f + armSwing
+                CompanionMood.WALKING -> -18f + step * 14f\n                else -> -18f + armSwing
             }
             val rightArm = when (mood) {
                 CompanionMood.HAPPY -> 48f
                 CompanionMood.SURPRISED -> 68f
                 CompanionMood.CURIOUS -> 35f
-                else -> 18f - armSwing
+                CompanionMood.WALKING -> 18f - step * 14f\n                else -> 18f - armSwing
             }
             rotate(leftArm, pivot = p(83f, 101f + bob)) {
                 drawLine(bodyColor, p(83f, 101f + bob), p(65f, 126f + bob), limbWidth, cap = StrokeCap.Round)
