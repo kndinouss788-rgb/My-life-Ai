@@ -2,21 +2,18 @@ package com.mylifeai.app
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,35 +44,88 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylifeai.app.alarm.AlarmScheduler
+import com.mylifeai.app.companion.CompanionCreature
+import com.mylifeai.app.companion.CompanionMood
 import com.mylifeai.app.memory.MemoryNote
 import com.mylifeai.app.memory.MemoryStore
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var memoryStore: MemoryStore
     private lateinit var alarmScheduler: AlarmScheduler
+    private var textToSpeech: TextToSpeech? = null
+    private var voiceResultCallback: ((String) -> Unit)? = null
+
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val audioPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchSpeechRecognition()
+    }
+    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let {
+                voiceResultCallback?.invoke(it)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         memoryStore = MemoryStore(this)
         alarmScheduler = AlarmScheduler(this)
+        textToSpeech = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                textToSpeech?.language = Locale.FRANCE
+            }
+        }
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFFF6FAFC)) {
-                    CompanionHome(memoryStore, alarmScheduler, { onSaved -> chooseAlarm(onSaved) }, { requestExactAlarmPermission() })
+                    CompanionHome(
+                        memoryStore,
+                        alarmScheduler,
+                        { onSaved -> chooseAlarm(onSaved) },
+                        { requestExactAlarmPermission() },
+                        { speak(it) },
+                        { callback -> listen(callback) }
+                    )
                 }
             }
+        }
+    }
+
+    private fun speak(message: String) {
+        textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mylife_companion")
+    }
+
+    private fun listen(onResult: (String) -> Unit) {
+        voiceResultCallback = onResult
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            launchSpeechRecognition()
+        } else {
+            audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun launchSpeechRecognition() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fr-FR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Je t'écoute…")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try {
+            speechLauncher.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            speak("Je n'ai pas trouvé de service de reconnaissance vocale sur ce téléphone.")
         }
     }
 
@@ -94,55 +144,114 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (::memoryStore.isInitialized) memoryStore.close()
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
         super.onDestroy()
     }
 }
 
 @Composable
-private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmScheduler, onChooseAlarm: (((Int, Int) -> Unit) -> Unit), onEnableExactAlarm: () -> Unit) {
+private fun CompanionHome(
+    memoryStore: MemoryStore,
+    alarmScheduler: AlarmScheduler,
+    onChooseAlarm: (((Int, Int) -> Unit) -> Unit),
+    onEnableExactAlarm: () -> Unit,
+    onSpeak: (String) -> Unit,
+    onListen: ((String) -> Unit) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
+    var chatText by remember { mutableStateOf("") }
+    var lastHeard by remember { mutableStateOf("Touche le compagnon pour le découvrir.") }
+    var mood by remember { mutableStateOf(CompanionMood.IDLE) }
     var savedAlarm by remember { mutableStateOf(alarmScheduler.savedTime()) }
     val notes = remember { mutableStateListOf<MemoryNote>().apply { addAll(memoryStore.all()) } }
-    val transition = rememberInfiniteTransition(label = "companion")
-    val bob by transition.animateFloat(-9f, 9f, infiniteRepeatable(tween(2100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
-    val pulse by transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1700), RepeatMode.Reverse), label = "pulse")
+
+    fun reactTo(message: String) {
+        val clean = message.trim()
+        if (clean.isEmpty()) return
+        lastHeard = "Toi : $clean"
+        val normalized = clean.lowercase(Locale.ROOT)
+        val reply = when {
+            listOf("bonjour", "salut", "coucou", "hello").any { normalized.contains(it) } ->
+                "Hééé ! Enfin quelqu'un qui vient me voir. Ça va ?"
+            normalized.contains("ça va") || normalized.contains("comment vas") ->
+                "Je vais bien, je suis littéralement en train de flotter. Et toi ?"
+            normalized.contains("merci") ->
+                "Avec plaisir ! Mais ne prends pas trop l'habitude, je vais devenir insupportable."
+            normalized.contains("ton nom") || normalized.contains("tu t'appelles") ->
+                "Pour le moment, je suis ton petit compagnon de MY LIFE AI. Mon nom définitif reste à choisir."
+            normalized.contains("fatigu") || normalized.contains("triste") ->
+                "Oh… viens, on ralentit un peu. Tu veux me raconter ce qui se passe ?"
+            else ->
+                "J'ai bien reçu : $clean. Je peux déjà écouter et parler, mais mon intelligence conversationnelle complète est encore en construction."
+        }
+        lastHeard = "Compagnon : $reply"
+        mood = if (normalized.contains("fatigu") || normalized.contains("triste")) CompanionMood.CURIOUS else CompanionMood.TALKING
+        onSpeak(reply)
+    }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEAF6FA), Color(0xFFF6FAFC)))).padding(horizontal = 22.dp, vertical = 20.dp),
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEAF6FA), Color(0xFFF6FAFC))))
+            .padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("MY LIFE AI", color = Color(0xFF294858), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(18.dp))
-        Box(Modifier.size(if (expanded) 220.dp else 176.dp).scale(pulse).clickable { expanded = !expanded }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f + bob
-                val radius = size.minDimension * 0.39f
-                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFBCEBF4), Color(0xFF6BB6CC)), center = androidx.compose.ui.geometry.Offset(cx, cy), radius = radius * 1.55f), radius * 1.48f, androidx.compose.ui.geometry.Offset(cx, cy))
-                drawCircle(Color(0xFF2D6075), radius, androidx.compose.ui.geometry.Offset(cx, cy))
-                drawCircle(Color(0xFFB9EAF3), radius * 0.91f, androidx.compose.ui.geometry.Offset(cx - radius * 0.08f, cy - radius * 0.12f))
-                drawCircle(Color.White.copy(alpha = 0.5f), radius * 0.22f, androidx.compose.ui.geometry.Offset(cx - radius * 0.35f, cy - radius * 0.42f))
-                val eyeY = cy - radius * 0.05f
-                drawCircle(Color(0xFF24485A), radius * 0.085f, androidx.compose.ui.geometry.Offset(cx - radius * 0.29f, eyeY))
-                drawCircle(Color(0xFF24485A), radius * 0.085f, androidx.compose.ui.geometry.Offset(cx + radius * 0.29f, eyeY))
-                drawArc(Color(0xFF24485A), 15f, 150f, false, androidx.compose.ui.geometry.Offset(cx - radius * 0.22f, cy + radius * 0.03f), androidx.compose.ui.geometry.Size(radius * 0.44f, radius * 0.27f), style = Stroke(width = radius * 0.045f, cap = StrokeCap.Round))
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.size(194.dp), contentAlignment = Alignment.Center) {
+            CompanionCreature(
+                mood = mood,
+                size = 184.dp,
+                onTap = {
+                    expanded = !expanded
+                    mood = if (expanded) CompanionMood.CURIOUS else CompanionMood.HAPPY
+                    if (expanded) onSpeak("Hé ! Qu'est-ce qu'il y a ?") 
+                }
+            )
+        }
+        Text(
+            when (mood) {
+                CompanionMood.HAPPY -> "Oh ! Tu m'as touché 😄"
+                CompanionMood.CURIOUS -> "Hmm ? Je t'écoute…"
+                CompanionMood.TALKING -> "Attends, je te réponds…"
+                CompanionMood.SLEEPY -> "Je piquais un petit somme…"
+                CompanionMood.SURPRISED -> "Hé ! Doucement !"
+                CompanionMood.IDLE -> "Touche-moi, je suis là."
+            },
+            color = Color(0xFF36596A), fontSize = 14.sp, textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(13.dp)) {
+                Text(lastHeard, color = Color(0xFF36515F), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = chatText,
+                    onValueChange = { chatText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Écris-lui quelque chose…") },
+                    maxLines = 2
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { reactTo(chatText); chatText = "" }, enabled = chatText.isNotBlank()) { Text("Envoyer") }
+                    Button(onClick = {
+                        mood = CompanionMood.CURIOUS
+                        onListen { heard -> reactTo(heard) }
+                    }) { Text("🎙 Écouter") }
+                }
+                Text("Voix Android + premières réactions locales. La conversation IA complète n'est pas encore intégrée.", fontSize = 10.sp, color = Color(0xFF82949D))
             }
         }
-        Text(if (expanded) "Eh ! Tu voulais me parler ? 😏" else "Touche-moi pour me réveiller", color = Color(0xFF36596A), fontSize = 14.sp, textAlign = TextAlign.Center)
-        if (expanded) {
-            Spacer(Modifier.height(10.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.92f)), shape = RoundedCornerShape(22.dp)) {
-                Text("Je suis là. Pour l'instant, je sais garder tes petites notes et programmer ton réveil. Mon cerveau conversationnel complet viendra ensuite.", Modifier.padding(16.dp), color = Color(0xFF36515F), textAlign = TextAlign.Center)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text("Ton réveil", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF294858))
                 Spacer(Modifier.height(6.dp))
                 Text(if (alarmScheduler.isEnabled()) "Programmé : %02d:%02d".format(savedAlarm.first, savedAlarm.second) else "Aucun réveil programmé", color = Color(0xFF607784))
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { onChooseAlarm { h, m -> savedAlarm = h to m } }) { Text("Choisir l'heure") }
                     Button(onClick = { alarmScheduler.cancel(); savedAlarm = alarmScheduler.savedTime() }) { Text("Désactiver") }
@@ -150,7 +259,7 @@ private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmSchedul
                 Text("L'accès aux alarmes exactes peut être demandé par Android.", fontSize = 11.sp, color = Color(0xFF82949D), modifier = Modifier.clickable { onEnableExactAlarm() }.padding(top = 6.dp))
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth().weight(1f, fill = false), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text("Ma mémoire", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF294858))
@@ -165,7 +274,7 @@ private fun CompanionHome(memoryStore: MemoryStore, alarmScheduler: AlarmSchedul
                         noteText = ""
                     }
                 }, enabled = noteText.isNotBlank()) { Text("Enregistrer dans ma mémoire") }
-                LazyColumn(Modifier.height(112.dp)) {
+                LazyColumn(Modifier.height(86.dp)) {
                     items(notes, key = { it.id }) { note ->
                         Row(Modifier.fillMaxWidth().clickable { memoryStore.delete(note.id); notes.remove(note) }.padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(note.text, Modifier.weight(1f), color = Color(0xFF405C69))
