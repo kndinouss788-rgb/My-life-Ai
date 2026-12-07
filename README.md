@@ -16,6 +16,7 @@ The first companion upgrade now includes:
 - A dedicated MY LIFE AI voice playback client now replaces Android TextToSpeech completely. It sends text to a configurable HTTPS voice service using the stable `MYLIFE_COMPANION_V1` voice-profile ID and plays the returned audio directly; it never falls back to the phone's installed TTS voice.
 - The dedicated voice service itself is **not deployed/configured yet**. Until `-PmylifeVoiceApiUrl=https://your-service.example/speak` is supplied at build time and a compatible backend is deployed, the app deliberately stays silent rather than speaking with the device voice.
 - A small local interaction layer for greetings and a few basic reactions. This is deliberately identified in the app as an early interaction layer, **not** a complete conversational AI brain.
+- The alarm screen now also requests its spoken wake-up line from the same dedicated MY LIFE AI voice profile when the HTTPS voice service is configured.
 - Existing local SQLite notes memory and one-shot exact-alarm flow remain in place.
 
 This is a development milestone, **not the final product**. The voice playback client, animation, alarm behavior, and permissions still need a successful CI build and real-device testing. Speech recognition still uses Android's selected recognition provider and may use its network service.
