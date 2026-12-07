@@ -30,7 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ViewTreeLifecycleOwner
-import com.mylifeai.app.R
+import com.mylifeai.app.BuildConfig
+import com.mylifeai.app.voice.CompanionVoiceEngine
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min
@@ -42,6 +43,7 @@ import kotlin.random.Random
  */
 class CompanionOverlayService : LifecycleService() {
     private lateinit var windowManager: WindowManager
+    private lateinit var voiceEngine: CompanionVoiceEngine
     private lateinit var windowParams: WindowManager.LayoutParams
     private var overlayRoot: TouchOverlayFrameLayout? = null
     private var lastTouchX = 0f
@@ -56,6 +58,7 @@ class CompanionOverlayService : LifecycleService() {
     private var targetX = 0
     private var targetY = 0
     private var lastTick = 0L
+    private var pauseUntilMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
     private val wander = object : Runnable {
@@ -68,6 +71,7 @@ class CompanionOverlayService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        voiceEngine = CompanionVoiceEngine(this, BuildConfig.VOICE_API_URL)
         createNotificationChannel()
     }
 
@@ -202,6 +206,7 @@ class CompanionOverlayService : LifecycleService() {
 
     private fun celebrateTap() {
         mood = CompanionMood.HAPPY
+        voiceEngine.speak("Hé ! Tu m'as trouvé. On explore ton écran ?")
         handler.postDelayed({
             if (overlayRoot != null && mood == CompanionMood.HAPPY) mood = CompanionMood.IDLE
         }, 1600L)
@@ -214,7 +219,12 @@ class CompanionOverlayService : LifecycleService() {
         }
 
         val now = SystemClock.uptimeMillis()
-        val deltaMs = (now - lastTick).coerceIn(1L, 80L)
+        if (now < pauseUntilMs) {
+            mood = CompanionMood.IDLE
+            lastTick = now
+            return
+        }
+        val deltaMs = (now - lastTick).coerceIn(1L, 90L)
         lastTick = now
         val dx = (targetX - windowParams.x).toFloat()
         val dy = (targetY - windowParams.y).toFloat()
@@ -223,6 +233,7 @@ class CompanionOverlayService : LifecycleService() {
         if (distance < dp(16)) {
             chooseNextDestination()
             mood = CompanionMood.IDLE
+            pauseUntilMs = now + Random.nextLong(900L, 2400L)
             return
         }
 
@@ -288,6 +299,7 @@ class CompanionOverlayService : LifecycleService() {
 
     override fun onDestroy() {
         stopOverlay()
+        if (::voiceEngine.isInitialized) voiceEngine.close()
         super.onDestroy()
     }
 
@@ -307,6 +319,6 @@ class CompanionOverlayService : LifecycleService() {
             private set
         private const val CHANNEL_ID = "mylife_companion_overlay"
         private const val NOTIFICATION_ID = 6102
-        private const val FRAME_MS = 32L
+        private const val FRAME_MS = 40L
     }
 }
