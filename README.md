@@ -10,7 +10,7 @@
 - An emergency exit always remains available; the app never traps the user in an alarm.
 
 ## Current milestone
-The repository now contains the native Android project foundation, a Compose starter screen, and a GitHub Actions debug-build workflow. This is a development foundation, **not yet the finished companion**.
+Implemented in the current development branch: an animated touch-reactive companion character, an on-device SQLite notes memory with delete support, and a one-shot exact-alarm flow using Android AlarmManager, a high-priority full-screen notification, a wake challenge, and reboot restoration. Android notification and exact-alarm permissions are user-controlled. This is an early functional milestone, **not yet the finished companion**. The alarm still needs device/OEM testing, and recurring schedules, spoken interaction, and a conversational AI brain are not implemented yet.
 
 ## Build
 Requirements: JDK 17, Android SDK 35, Gradle 8.13.
