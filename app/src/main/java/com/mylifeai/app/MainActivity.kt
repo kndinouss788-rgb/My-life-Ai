@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,12 +54,13 @@ import com.mylifeai.app.companion.CompanionMood
 import com.mylifeai.app.companion.RoamingCompanion
 import com.mylifeai.app.memory.MemoryNote
 import com.mylifeai.app.memory.MemoryStore
+import com.mylifeai.app.voice.CompanionVoiceEngine
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var memoryStore: MemoryStore
     private lateinit var alarmScheduler: AlarmScheduler
-    private var textToSpeech: TextToSpeech? = null
+    private lateinit var voiceEngine: CompanionVoiceEngine
     private var voiceResultCallback: ((String) -> Unit)? = null
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -79,11 +79,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         memoryStore = MemoryStore(this)
         alarmScheduler = AlarmScheduler(this)
-        textToSpeech = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                textToSpeech?.language = Locale.FRANCE
-            }
-        }
+        voiceEngine = CompanionVoiceEngine(this, BuildConfig.VOICE_API_URL)
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             MaterialTheme {
@@ -94,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         { onSaved -> chooseAlarm(onSaved) },
                         { requestExactAlarmPermission() },
                         { speak(it) },
+                        voiceEngine.isConfigured(),
                         { callback -> listen(callback) }
                     )
                 }
@@ -102,7 +99,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speak(message: String) {
-        textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mylife_companion")
+        voiceEngine.speak(message)
     }
 
     private fun listen(onResult: (String) -> Unit) {
@@ -144,9 +141,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (::memoryStore.isInitialized) memoryStore.close()
-        textToSpeech?.stop()
-        textToSpeech?.shutdown()
-        textToSpeech = null
+        if (::voiceEngine.isInitialized) voiceEngine.close()
         super.onDestroy()
     }
 }
@@ -158,6 +153,7 @@ private fun CompanionHome(
     onChooseAlarm: (((Int, Int) -> Unit) -> Unit),
     onEnableExactAlarm: () -> Unit,
     onSpeak: (String) -> Unit,
+    voiceConfigured: Boolean,
     onListen: ((String) -> Unit) -> Unit
 ) {
     var noteText by remember { mutableStateOf("") }
@@ -239,7 +235,7 @@ private fun CompanionHome(
                         onListen { heard -> reactTo(heard) }
                     }) { Text("🎙 Écouter") }
                 }
-                Text("Voix Android + premières réactions locales. La conversation IA complète n'est pas encore intégrée.", fontSize = 10.sp, color = Color(0xFF82949D))
+                Text(if (voiceConfigured) "Voix dédiée MY LIFE AI activée. Conversation IA complète encore en construction." else "Voix dédiée préparée, mais son serveur audio doit encore être raccordé. Aucun TTS du téléphone ne sera utilisé.", fontSize = 10.sp, color = Color(0xFF82949D))
             }
         }
         Spacer(Modifier.height(12.dp))
